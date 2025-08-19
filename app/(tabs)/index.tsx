@@ -1,75 +1,102 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/HelloWave';
-import ParallaxScrollView from '@/components/ParallaxScrollView';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+import { Task, useTaskContext } from "@/contexts/TaskContext";
+import React, { useState } from "react";
+import {
+  Alert,
+  FlatList,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 export default function HomeScreen() {
+  const [taskInput, setTaskInput] = useState("");
+  const { addTask, getExecutedTasks } = useTaskContext();
+  const executedTasks = getExecutedTasks();
+
+  const handleAddTask = () => {
+    if (taskInput.trim() === "") {
+      Alert.alert("Error", "Please enter a task");
+      return;
+    }
+
+    addTask(taskInput);
+    setTaskInput("");
+    Alert.alert(
+      "Task Added",
+      "Your task has been sent to the agent for review. Check the Manage tab to approve it."
+    );
+  };
+
+  const renderTask = ({ item }: { item: Task }) => (
+    <View className="border border-black rounded-md p-3 mb-3">
+      <Text className="text-black font-semibold text-base">{item.text}</Text>
+      <Text className="text-xs text-gray-500 mt-1">
+        Status:{" "}
+        {item.status === "pending"
+          ? "Processing..."
+          : item.status.charAt(0).toUpperCase() + item.status.slice(1)}
+      </Text>
+      {item.agentResponse && (
+        <Text className="text-sm text-black mt-2">{item.agentResponse}</Text>
+      )}
+    </View>
+  );
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
+    <View className="flex-1 bg-white">
+      {/* Header Section */}
+      <View className="px-4 pt-16 pb-6">
+        <Text className="text-2xl font-bold text-black text-center mb-4">
+          Agentic ToDo
+        </Text>
+        <View className="h-px bg-black mb-6" />
+      </View>
+
+      {/* Task Input Section */}
+      <View className="px-4 mb-6">
+        <TextInput
+          className="border border-black rounded-md p-3 w-full text-black text-base min-h-24"
+          placeholder="Type your task here..."
+          placeholderTextColor="#666"
+          value={taskInput}
+          onChangeText={setTaskInput}
+          multiline
+          textAlignVertical="top"
         />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        <TouchableOpacity
+          className="mt-4 bg-white border border-black px-4 py-3 rounded-md"
+          onPress={handleAddTask}
+        >
+          <Text className="text-black text-center font-medium text-base">
+            Add Task
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Task List Section */}
+      <View className="flex-1 px-4">
+        <Text className="text-lg font-semibold text-black mb-4">
+          Your Tasks ({executedTasks.length})
+        </Text>
+
+        {executedTasks.length === 0 ? (
+          <View className="flex-1 justify-center items-center">
+            <Text className="text-gray-500 text-center">
+              No tasks yet. Add your first task above!{"\n"}Tasks will appear
+              here after approval.
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            data={executedTasks}
+            keyExtractor={(item) => item.id}
+            renderItem={renderTask}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 20 }}
+          />
+        )}
+      </View>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
